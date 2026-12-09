@@ -100,9 +100,9 @@ export function TuningPresetSheet({
   };
 
   const headerExtra = (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full flex-col gap-3">
       {/* Compact Search Bar */}
-      <div className="relative flex items-center">
+      <div className="relative flex w-full items-center">
         <Search
           className="pointer-events-none absolute left-3.5 h-4 w-4 text-text-muted"
           strokeWidth={1.75}
@@ -114,7 +114,7 @@ export function TuningPresetSheet({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Cari tuning"
           aria-label="Cari preset tuning"
-          className="h-10 w-full rounded-[12px] border border-border bg-surface-elevated pr-10 pl-10 text-body-md text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none"
+          className="box-border h-10 w-full rounded-[12px] border border-border bg-surface-elevated pr-10 pl-10 text-body-md text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none"
         />
         {searchQuery.length > 0 && (
           <button
@@ -132,7 +132,7 @@ export function TuningPresetSheet({
       <div
         role="tablist"
         aria-label="Filter kategori tuning"
-        className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex w-full min-w-0 gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {FILTER_CHIPS.map((chip) => {
           const isActive = activeFilter === chip.value;
@@ -179,19 +179,19 @@ export function TuningPresetSheet({
       headerExtra={headerExtra}
       footer={footer}
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex w-full flex-col gap-2">
         {/* Top Shortcut Card: Chromatic Mode */}
         {showChromaticShortcut && chromaticPreset && (
           <button
             type="button"
             onClick={() => handleSelect(chromaticPreset.id)}
-            className={`flex w-full items-center justify-between rounded-[12px] px-4 py-[14px] text-left transition-colors duration-150 active:scale-[0.99] ${
+            className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-4 py-[14px] text-left transition-colors duration-150 active:scale-[0.99] ${
               activePresetId === chromaticPreset.id
                 ? 'bg-primary text-on-primary'
                 : 'border border-border bg-surface-elevated text-text-primary hover:border-text-muted/60'
             }`}
           >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <div
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                   activePresetId === chromaticPreset.id
@@ -202,11 +202,11 @@ export function TuningPresetSheet({
                 <Music className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <div className="text-body-md font-semibold leading-tight">
+                <div className="truncate text-body-md font-semibold leading-tight">
                   {chromaticPreset.name}
                 </div>
                 <div
-                  className={`mt-1 text-[12px] leading-none ${
+                  className={`mt-1 truncate text-[12px] leading-none ${
                     activePresetId === chromaticPreset.id
                       ? 'text-on-primary/80'
                       : 'text-text-secondary'
@@ -238,7 +238,7 @@ export function TuningPresetSheet({
           return (
             <div
               key={preset.id}
-              className={`flex items-center justify-between gap-2 rounded-[12px] px-4 py-[14px] transition-colors duration-150 ${
+              className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-4 py-[14px] transition-colors duration-150 ${
                 isSelected
                   ? 'bg-primary text-on-primary'
                   : 'border border-border bg-surface-elevated text-text-primary'
@@ -340,7 +340,7 @@ export function TuningPresetSheet({
         })}
 
         {filteredPresets.length === 0 && !showChromaticShortcut && (
-          <div className="rounded-[12px] border border-border bg-surface-elevated px-4 py-8 text-center">
+          <div className="w-full rounded-[12px] border border-border bg-surface-elevated px-4 py-8 text-center">
             <p className="text-body-md text-text-secondary">
               {activeFilter === 'custom' && !normalizedQuery
                 ? 'Belum ada custom tuning tersimpan'

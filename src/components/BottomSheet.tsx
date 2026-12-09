@@ -43,11 +43,11 @@ export function BottomSheet({
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
-      className="animate-backdrop-fade fixed inset-0 z-40 flex items-end justify-center bg-black/65"
+      className="animate-backdrop-fade fixed inset-0 z-50 flex items-end justify-center bg-black/65"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="animate-sheet-up flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[28px] border-t border-border bg-surface px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-text-primary shadow-headstock"
+        className="animate-sheet-up box-border flex max-h-[85dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] border-t border-border bg-[#181E25] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-text-primary shadow-headstock"
       >
         {/* Top drag handle (36x4px, #6B7886) */}
         <div
@@ -56,8 +56,8 @@ export function BottomSheet({
         />
 
         {/* Sheet Header */}
-        <div className="flex shrink-0 items-center justify-between gap-2 pb-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="box-border flex w-full shrink-0 items-center justify-between gap-2 pb-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {leftAction}
             <h2 className="text-heading-md truncate text-text-primary">{title}</h2>
           </div>
@@ -73,16 +73,20 @@ export function BottomSheet({
         </div>
 
         {/* Optional pinned controls (search + filter chips) */}
-        {headerExtra && <div className="shrink-0 pb-3">{headerExtra}</div>}
+        {headerExtra && (
+          <div className="box-border w-full shrink-0 pb-3">{headerExtra}</div>
+        )}
 
         {/* Scrollable Sheet Content */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
+        <div className="box-border min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-0.5">
           {children}
         </div>
 
         {/* Optional Sticky Footer */}
         {footer && (
-          <div className="mt-4 shrink-0 border-t border-border pt-3">{footer}</div>
+          <div className="box-border mt-4 w-full shrink-0 border-t border-border pt-3">
+            {footer}
+          </div>
         )}
       </div>
     </div>

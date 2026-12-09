@@ -27,7 +27,7 @@ function SwitchRow({
   onChange,
 }: SwitchRowProps) {
   return (
-    <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-elevated px-4 py-3">
+    <div className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-elevated px-4 py-3">
       <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
         <div className="text-body-md font-semibold text-text-primary">
           {label}
@@ -77,7 +77,7 @@ export function SettingsSheet({
 
   return (
     <BottomSheet isOpen={isOpen} title="Pengaturan Tuner" onClose={onClose}>
-      <div className="flex flex-col gap-3 pb-1">
+      <div className="flex w-full flex-col gap-3 pb-1">
         {/* Toggle Switches */}
         <SwitchRow
           id="setting-chime"
@@ -112,8 +112,8 @@ export function SettingsSheet({
         />
 
         {/* Segmented Control: Note Notation */}
-        <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-elevated px-4 py-3">
-          <div>
+        <div className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-elevated px-4 py-3">
+          <div className="min-w-0 flex-1">
             <div className="text-body-md font-semibold text-text-primary">
               Notasi Nada
             </div>
@@ -157,9 +157,9 @@ export function SettingsSheet({
         </div>
 
         {/* Pitch Calibration (A4) */}
-        <div className="rounded-[12px] border border-border bg-surface-elevated px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
+        <div className="w-full rounded-[12px] border border-border bg-surface-elevated px-4 py-3.5">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <div className="text-body-md font-semibold text-text-primary">
                 Kalibrasi Pitch (A4)
               </div>
@@ -168,12 +168,12 @@ export function SettingsSheet({
               </div>
             </div>
 
-            <div className="text-mono-metric text-[20px] font-bold text-text-primary">
+            <div className="text-mono-metric shrink-0 text-[20px] font-bold text-text-primary">
               {settings.a4Reference} Hz
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="mt-3 flex w-full flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -227,25 +227,25 @@ export function SettingsSheet({
         </div>
 
         {/* Microphone Sensitivity / Noise Gate Slider */}
-        <div className="rounded-[12px] border border-border bg-surface-elevated px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+        <div className="w-full rounded-[12px] border border-border bg-surface-elevated px-4 py-3.5">
+          <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <Sliders
-                className="h-4 w-4 text-text-secondary"
+                className="h-4 w-4 shrink-0 text-text-secondary"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span className="text-body-md font-semibold text-text-primary">
+              <span className="truncate text-body-md font-semibold text-text-primary">
                 Sensitivitas Mikrofon
               </span>
             </div>
 
-            <span className="text-mono-metric rounded-md border border-border bg-surface px-2 py-1 text-[12px] text-text-secondary">
+            <span className="text-mono-metric shrink-0 rounded-md border border-border bg-surface px-2 py-1 text-[12px] text-text-secondary">
               RMS {settings.noiseGateThreshold.toFixed(3)}
             </span>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3 w-full">
             <input
               type="range"
               min={0.003}
@@ -258,11 +258,11 @@ export function SettingsSheet({
                 })
               }
               aria-label="Sensitivitas Mikrofon / Noise Gate"
-              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface accent-primary"
+              className="block h-2 w-full cursor-pointer appearance-none rounded-full bg-surface accent-primary"
             />
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-text-secondary">
+          <div className="mt-2 flex w-full items-center justify-between gap-2 text-[11px] font-medium text-text-secondary">
             <span>Ruang Sepi</span>
             <span>Ruang Ramai</span>
           </div>

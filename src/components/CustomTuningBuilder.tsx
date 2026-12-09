@@ -109,18 +109,18 @@ export function CustomTuningBuilder({
   );
 
   const footer = (
-    <div className="flex items-center gap-3">
+    <div className="flex w-full items-center gap-3">
       <button
         type="button"
         onClick={onBack}
-        className="h-12 rounded-full border border-border bg-surface-elevated px-5 text-body-md font-semibold text-text-secondary transition-colors duration-150 hover:text-text-primary active:scale-[0.98]"
+        className="h-12 shrink-0 rounded-full border border-border bg-surface-elevated px-5 text-body-md font-semibold text-text-secondary transition-colors duration-150 hover:text-text-primary active:scale-[0.98]"
       >
         Kembali
       </button>
       <button
         type="button"
         onClick={handleSubmit}
-        className="h-12 flex-1 rounded-full bg-primary px-5 text-body-md font-semibold text-on-primary transition-opacity duration-150 hover:opacity-95 active:scale-[0.98]"
+        className="h-12 min-w-0 flex-1 rounded-full bg-primary px-5 text-body-md font-semibold text-on-primary transition-opacity duration-150 hover:opacity-95 active:scale-[0.98]"
       >
         Simpan &amp; Pakai
       </button>
@@ -135,9 +135,9 @@ export function CustomTuningBuilder({
       leftAction={leftAction}
       footer={footer}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         {/* Preset Name Field */}
-        <div>
+        <div className="w-full">
           <label
             htmlFor="custom-tuning-name"
             className="mb-1.5 block text-[12px] font-semibold text-text-secondary"
@@ -154,7 +154,7 @@ export function CustomTuningBuilder({
               if (nameError) setNameError(null);
             }}
             placeholder="Contoh: Open F# atau Drop B"
-            className={`h-11 w-full rounded-[12px] border bg-surface-elevated px-3.5 text-body-md text-text-primary placeholder:text-text-muted focus:outline-none ${
+            className={`box-border h-11 w-full rounded-[12px] border bg-surface-elevated px-3.5 text-body-md text-text-primary placeholder:text-text-muted focus:outline-none ${
               nameError
                 ? 'border-tertiary focus:border-tertiary'
                 : 'border-border focus:border-primary'
@@ -168,13 +168,13 @@ export function CustomTuningBuilder({
         </div>
 
         {/* 6 Strings (6 -> 1) Semitone Editor */}
-        <div>
-          <div className="mb-2 flex items-center justify-between text-[12px] font-medium text-text-secondary">
+        <div className="w-full">
+          <div className="mb-2 flex w-full items-center justify-between gap-2 text-[12px] font-medium text-text-secondary">
             <span>Atur nada per senar (6 → 1)</span>
-            <span className="text-mono-metric text-text-muted">B1 – G4</span>
+            <span className="text-mono-metric shrink-0 text-text-muted">B1 – G4</span>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex w-full flex-col gap-2">
             {strings.map((target) => {
               const calibratedHz = getCalibratedTargetFrequency(
                 target,
@@ -191,9 +191,9 @@ export function CustomTuningBuilder({
               return (
                 <div
                   key={target.stringNumber}
-                  className="flex min-h-[56px] items-center justify-between gap-2 rounded-[12px] border border-border bg-surface-elevated px-3 py-2"
+                  className="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-[12px] border border-border bg-surface-elevated px-3 py-2"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-[13px] font-bold text-text-secondary">
                       {target.stringNumber}
                     </span>
