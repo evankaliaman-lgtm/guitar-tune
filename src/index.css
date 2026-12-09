@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Brand & Semantic Colors (Design.md) */
+  --color-primary: #22C55E;
+  --color-on-primary: #08140C;
+  --color-secondary: #38BDF8;
+  --color-tertiary: #DC2626;
+  --color-on-tertiary: #FFFFFF;
+  --color-neutral: #F4F7FA;
+
+  /* Dark Studio Surface Hierarchy */
+  --color-canvas: #101418;
+  --color-surface: #181E25;
+  --color-surface-elevated: #222B35;
+  --color-border: #2E3A47;
+  --color-text-primary: #F4F7FA;
+  --color-text-secondary: #9BA7B4;
+  --color-text-muted: #6B7886;
+
+  /* Acoustic Rosewood & Wound Steel */
+  --color-wood-base: #4A3222;
+  --color-wood-highlight: #6E4A32;
+  --color-wood-shadow: #2A1B12;
+  --color-string-metal: #D0D7DE;
+
+  /* Reactive Tuner States */
+  --color-in-tune: #22C55E;
+  --color-in-tune-glow: #4ADE80;
+  --color-out-of-tune: #DC2626;
+  --color-out-of-tune-soft: #F87171;
+  --color-warning-close: #F59E0B;
+
+  /* Elevation & Backdrops */
+  --shadow-headstock: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-in-tune-glow: 0 0 24px rgba(34, 197, 94, 0.35);
+  --backdrop-modal: rgba(0, 0, 0, 0.65);
+
+  /* Spacing & Layout */
+  --space-base: 8px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --layout-margin-mobile: 16px;
+  --layout-gutter-mobile: 12px;
+
+  /* Border Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+}
+
+@theme {
+  --color-primary: #22C55E;
+  --color-on-primary: #08140C;
+  --color-secondary: #38BDF8;
+  --color-tertiary: #DC2626;
+  --color-on-tertiary: #FFFFFF;
+  --color-neutral: #F4F7FA;
+
+  --color-canvas: #101418;
+  --color-surface: #181E25;
+  --color-surface-elevated: #222B35;
+  --color-border: #2E3A47;
+  --color-text-primary: #F4F7FA;
+  --color-text-secondary: #9BA7B4;
+  --color-text-muted: #6B7886;
+
+  --color-wood-base: #4A3222;
+  --color-wood-highlight: #6E4A32;
+  --color-wood-shadow: #2A1B12;
+  --color-string-metal: #D0D7DE;
+
+  --color-in-tune: #22C55E;
+  --color-in-tune-glow: #4ADE80;
+  --color-out-of-tune: #DC2626;
+  --color-out-of-tune-soft: #F87171;
+  --color-warning-close: #F59E0B;
+
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-gutter: 12px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  --shadow-headstock: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-in-tune-glow: 0 0 24px rgba(34, 197, 94, 0.35);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+}
+
+/* Design.md Typography Roles */
+.text-display-note {
+  font-family: var(--font-sans);
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.text-heading-md {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.text-heading-sm {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.text-body-md {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.text-peg-label {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.text-mono-metric {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-label-caps {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

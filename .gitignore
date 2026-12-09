@@ -10,7 +10,6 @@ dist-ssr/
 .env.local
 .DS_Store
 .vscode/
-.md
 
 # Android / Capacitor build artifacts
 android/app/build/
