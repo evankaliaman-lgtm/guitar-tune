@@ -173,3 +173,52 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+@keyframes in-tune-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-in-tune-pop {
+  animation: in-tune-pop 220ms ease-out 1;
+}
+
+@keyframes string-vibrate {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-1.3px);
+  }
+  75% {
+    transform: translateX(1.3px);
+  }
+}
+
+.animate-string-vibrate {
+  animation: string-vibrate 75ms linear infinite;
+}
+
+@keyframes peg-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.animate-peg-ripple {
+  animation: peg-ripple 420ms ease-out forwards;
+}
+
