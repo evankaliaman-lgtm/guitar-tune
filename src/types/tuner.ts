@@ -66,20 +66,27 @@ export interface TuningPreset {
 
 export interface TunerSettings {
   /** Reference pitch for A4 in Hz (range: 415–465 Hz, default: 440 Hz). */
-  referenceA4: number;
+  a4Reference: number;
   /** Enables ±1 cent strict target & Hz/A4 telemetry strip. */
-  proAccuracy: boolean;
+  proAccuracyMode: boolean;
   /** Mirrors the 3+3 headstock layout horizontally for left-handed players. */
-  leftHanded: boolean;
+  leftHandedMode: boolean;
   /** Display notation: A-B-C ('standard') or Do-Re-Mi ('solfege'). */
-  notation: NoteNotation;
+  noteNotation: NoteNotation;
   /** Play subtle chime sound when string locks in tune. */
-  chimeEnabled: boolean;
+  inTuneChimeEnabled: boolean;
   /** Trigger short Capacitor haptic pulse when string locks in tune. */
-  hapticsEnabled: boolean;
+  hapticEnabled: boolean;
   /** RMS amplitude threshold for the audio noise gate (default: 0.01). */
   noiseGateThreshold: number;
 }
+
+export type MicPermissionStatus =
+  | 'idle'
+  | 'requesting'
+  | 'listening'
+  | 'denied'
+  | 'error';
 
 export type TuningDirection = 'flat' | 'sharp' | 'in-tune' | 'idle';
 
@@ -115,11 +122,11 @@ export interface PitchDetectionResult {
 }
 
 export const DEFAULT_TUNER_SETTINGS: TunerSettings = {
-  referenceA4: 440,
-  proAccuracy: false,
-  leftHanded: false,
-  notation: 'standard',
-  chimeEnabled: true,
-  hapticsEnabled: true,
+  a4Reference: 440,
+  proAccuracyMode: false,
+  leftHandedMode: false,
+  noteNotation: 'standard',
+  inTuneChimeEnabled: true,
+  hapticEnabled: true,
   noiseGateThreshold: 0.01,
 };

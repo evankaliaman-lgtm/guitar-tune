@@ -20,7 +20,7 @@ export function App() {
         <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-surface-elevated px-4 py-3">
           <span className="text-body-md text-text-primary">{defaultPreset.name}</span>
           <span className="text-mono-metric text-text-secondary">
-            A4 = {DEFAULT_TUNER_SETTINGS.referenceA4} Hz
+            A4 = {DEFAULT_TUNER_SETTINGS.a4Reference} Hz
           </span>
         </div>
       </div>
