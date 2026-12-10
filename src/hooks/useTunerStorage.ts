@@ -5,12 +5,21 @@ import {
 } from '../constants/presets';
 import {
   DEFAULT_TUNER_SETTINGS,
+  type GuitarStringNumber,
+  type NoteName,
   type NoteNotation,
   type StringTarget,
   type TunerSettings,
   type TuningPreset,
 } from '../types/tuner';
-import { clampA4, DEFAULT_A4_HZ } from '../utils/musicMath';
+import {
+  clampA4,
+  DEFAULT_A4_HZ,
+  MAX_GUITAR_MIDI,
+  MIN_GUITAR_MIDI,
+  midiToFrequency,
+  NOTE_NAMES,
+} from '../utils/musicMath';
 
 const STORAGE_KEYS = {
   settings: 'tunebox:v1:settings',
@@ -83,26 +92,108 @@ function sanitizeSettings(raw: Partial<TunerSettings> | null | undefined): Tuner
   };
 }
 
-function isValidCustomPreset(item: unknown): item is TuningPreset {
-  if (!item || typeof item !== 'object') return false;
+const MAX_CUSTOM_NAME_LENGTH = 32;
+
+function sanitizeCustomStringTarget(raw: unknown): StringTarget | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as Partial<StringTarget>;
+
+  if (
+    typeof candidate.stringNumber !== 'number' ||
+    !Number.isInteger(candidate.stringNumber) ||
+    candidate.stringNumber < 1 ||
+    candidate.stringNumber > 6
+  ) {
+    return null;
+  }
+
+  if (
+    typeof candidate.note !== 'string' ||
+    !NOTE_NAMES.includes(candidate.note as NoteName)
+  ) {
+    return null;
+  }
+
+  if (
+    typeof candidate.midi !== 'number' ||
+    !Number.isInteger(candidate.midi) ||
+    candidate.midi < MIN_GUITAR_MIDI ||
+    candidate.midi > MAX_GUITAR_MIDI
+  ) {
+    return null;
+  }
+
+  if (
+    typeof candidate.octave !== 'number' ||
+    !Number.isInteger(candidate.octave)
+  ) {
+    return null;
+  }
+
+  return {
+    stringNumber: candidate.stringNumber as GuitarStringNumber,
+    note: candidate.note as NoteName,
+    octave: candidate.octave,
+    midi: candidate.midi,
+    frequency: Number(midiToFrequency(candidate.midi, DEFAULT_A4_HZ).toFixed(2)),
+  };
+}
+
+function sanitizeCustomPreset(item: unknown): TuningPreset | null {
+  if (!item || typeof item !== 'object') return null;
   const candidate = item as Partial<TuningPreset>;
-  return (
-    typeof candidate.id === 'string' &&
-    candidate.id.length > 0 &&
-    typeof candidate.name === 'string' &&
-    Array.isArray(candidate.strings) &&
-    candidate.strings.length === 6
-  );
+
+  if (typeof candidate.id !== 'string' || candidate.id.trim().length === 0) {
+    return null;
+  }
+
+  if (typeof candidate.name !== 'string') {
+    return null;
+  }
+  const cleanName = candidate.name.trim().slice(0, MAX_CUSTOM_NAME_LENGTH);
+  if (cleanName.length === 0) {
+    return null;
+  }
+
+  if (!Array.isArray(candidate.strings) || candidate.strings.length !== 6) {
+    return null;
+  }
+
+  const sanitizedStrings: StringTarget[] = [];
+  const seenStringNumbers = new Set<number>();
+
+  for (const rawTarget of candidate.strings) {
+    const cleanTarget = sanitizeCustomStringTarget(rawTarget);
+    if (!cleanTarget || seenStringNumbers.has(cleanTarget.stringNumber)) {
+      return null;
+    }
+    seenStringNumbers.add(cleanTarget.stringNumber);
+    sanitizedStrings.push(cleanTarget);
+  }
+
+  // Keep canonical string order 6 -> 1
+  sanitizedStrings.sort((a, b) => b.stringNumber - a.stringNumber);
+
+  return {
+    id: candidate.id.trim(),
+    name: cleanName,
+    category: 'custom',
+    isCustom: true,
+    strings: sanitizedStrings,
+  };
 }
 
 function readCustomTunings(): TuningPreset[] {
   const parsed = readStorage<unknown>(STORAGE_KEYS.customTunings, []);
   if (!Array.isArray(parsed)) return [];
-  return parsed.filter(isValidCustomPreset).map((preset) => ({
-    ...preset,
-    category: 'custom',
-    isCustom: true,
-  }));
+  const result: TuningPreset[] = [];
+  for (const item of parsed) {
+    const clean = sanitizeCustomPreset(item);
+    if (clean) {
+      result.push(clean);
+    }
+  }
+  return result;
 }
 
 export interface CreateCustomTuningInput {
@@ -168,7 +259,8 @@ export function useTunerStorage(): UseTunerStorageReturn {
 
   const addCustomTuning = useCallback(
     (input: CreateCustomTuningInput): TuningPreset => {
-      const trimmedName = input.name.trim() || 'Custom Tuning';
+      const trimmedName =
+        input.name.trim().slice(0, MAX_CUSTOM_NAME_LENGTH) || 'Custom Tuning';
       const newPreset: TuningPreset = {
         id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: trimmedName,
@@ -200,7 +292,7 @@ export function useTunerStorage(): UseTunerStorageReturn {
             ...preset,
             name:
               typeof updates.name === 'string'
-                ? updates.name.trim() || preset.name
+                ? updates.name.trim().slice(0, MAX_CUSTOM_NAME_LENGTH) || preset.name
                 : preset.name,
             strings: updates.strings
               ? updates.strings.map((s) => ({ ...s }))

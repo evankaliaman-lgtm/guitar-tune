@@ -1,6 +1,6 @@
 ---
 version: "alpha"
-name: "TuneBox — GuitarTuna-Inspired Tuner Design System"
+name: "TuneBox GuitarTuna-Inspired Tuner Design System"
 description: "Tactile, high-contrast dark studio design system modeled after GuitarTuna's iconic headstock-centric mobile tuner interface."
 colors:
   primary: "#22C55E"

@@ -8,8 +8,28 @@ interface ActiveVoice {
   cleanupTimer: number | null;
 }
 
+const OUTPUT_FEEDBACK_MARGIN_MS = 180;
+const CHIME_TOTAL_DURATION_MS = 405;
+
 let sharedAudioContext: AudioContext | null = null;
 let activeReferenceVoice: ActiveVoice | null = null;
+let outputBusyUntilMs = 0;
+
+function extendOutputBusy(durationMs: number): void {
+  if (typeof performance === 'undefined') return;
+  const target = performance.now() + Math.max(0, durationMs) + OUTPUT_FEEDBACK_MARGIN_MS;
+  if (target > outputBusyUntilMs) {
+    outputBusyUntilMs = target;
+  }
+}
+
+/**
+ * Returns the performance.now() timestamp until which speaker output
+ * (reference tone or in-tune chime + room decay margin) may be audible to the mic.
+ */
+export function getOutputBusyUntil(): number {
+  return outputBusyUntilMs;
+}
 
 function getAudioContextConstructor(): typeof AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -70,6 +90,13 @@ export function stopReferenceTone(): void {
   if (!voice) return;
   activeReferenceVoice = null;
 
+  if (typeof performance !== 'undefined') {
+    outputBusyUntilMs = Math.min(
+      outputBusyUntilMs,
+      performance.now() + OUTPUT_FEEDBACK_MARGIN_MS,
+    );
+  }
+
   const ctx = sharedAudioContext;
   if (!ctx || ctx.state === 'closed') {
     teardownVoice(voice);
@@ -108,13 +135,20 @@ export async function playReferenceTone(
   if (!Number.isFinite(frequency) || frequency <= 0) return;
 
   try {
+    const clampedDuration = Math.max(0.35, durationSeconds);
+    // Reserve busy window immediately before async resume/start to prevent mic self-feedback race.
+    extendOutputBusy((clampedDuration + 0.02) * 1000);
+
     const ctx = await getReadyAudioContext();
-    if (!ctx) return;
+    if (!ctx) {
+      outputBusyUntilMs = 0;
+      return;
+    }
 
     stopReferenceTone();
+    extendOutputBusy((clampedDuration + 0.02) * 1000);
 
     const now = ctx.currentTime;
-    const clampedDuration = Math.max(0.35, durationSeconds);
 
     // Warm plucked acoustic string blend: triangle fundamental + subtle 2nd/3rd harmonics
     const fundamentalOsc = ctx.createOscillator();
@@ -198,9 +232,12 @@ export async function playReferenceTone(
  */
 export async function playInTuneChime(): Promise<void> {
   try {
+    extendOutputBusy(CHIME_TOTAL_DURATION_MS);
+
     const ctx = await getReadyAudioContext();
     if (!ctx) return;
 
+    extendOutputBusy(CHIME_TOTAL_DURATION_MS);
     const now = ctx.currentTime;
     const notes: ReadonlyArray<{ freq: number; delay: number; peak: number; dur: number }> = [
       { freq: 880, delay: 0, peak: 0.11, dur: 0.28 },
@@ -264,6 +301,7 @@ export async function triggerInTuneHaptic(): Promise<void> {
  */
 export function disposeAudioFeedback(): void {
   stopReferenceTone();
+  outputBusyUntilMs = 0;
   if (sharedAudioContext && sharedAudioContext.state !== 'closed') {
     sharedAudioContext.close().catch(() => {});
   }

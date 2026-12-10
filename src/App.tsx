@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { ChromaticStage } from './components/ChromaticStage';
 import { CustomTuningBuilder } from './components/CustomTuningBuilder';
 import { GuitarHeadstock } from './components/GuitarHeadstock';
@@ -51,16 +53,12 @@ export function App() {
   const [editingCustomPreset, setEditingCustomPreset] =
     useState<TuningPreset | null>(null);
 
-  // Reset tuned string progress & manual target whenever the active preset changes
+  // Reset tuned string progress, manual target, and restore Auto Mode on preset change
   useEffect(() => {
     setTunedStringNumbers(new Set());
-    if (activePreset.isChromatic) {
-      setIsAutoMode(true);
-      setSelectedStringNumber(null);
-    } else {
-      setSelectedStringNumber(null);
-    }
-  }, [activePreset.id, activePreset.isChromatic]);
+    setSelectedStringNumber(null);
+    setIsAutoMode(true);
+  }, [activePreset.id]);
 
   const handleStringLocked = useCallback(
     (lockedResult: PitchDetectionResult) => {
@@ -86,11 +84,14 @@ export function App() {
 
   const effectiveManualString =
     activePreset.isChromatic || isAutoMode ? null : selectedStringNumber;
+  const isAnySheetOpen =
+    isTuningSheetOpen || isSettingsSheetOpen || isBuilderOpen;
 
   const { status, errorMessage, result, isLocked, start } = usePitchDetector({
     preset: activePreset,
     settings,
     manualStringNumber: effectiveManualString,
+    paused: isAnySheetOpen,
     onStringLocked: handleStringLocked,
   });
 
@@ -150,6 +151,55 @@ export function App() {
     setIsBuilderOpen(false);
     setEditingCustomPreset(null);
     setIsTuningSheetOpen(true);
+  }, []);
+
+  // Android hardware/gesture Back button priority: Builder -> Open Sheet -> Exit App
+  const backStateRef = useRef({
+    isBuilderOpen,
+    isTuningSheetOpen,
+    isSettingsSheetOpen,
+    handleBackFromBuilder,
+  });
+  backStateRef.current = {
+    isBuilderOpen,
+    isTuningSheetOpen,
+    isSettingsSheetOpen,
+    handleBackFromBuilder,
+  };
+
+  useEffect(() => {
+    let isUnmounted = false;
+    let backHandle: PluginListenerHandle | null = null;
+
+    void CapacitorApp.addListener('backButton', () => {
+      const current = backStateRef.current;
+      if (current.isBuilderOpen) {
+        current.handleBackFromBuilder();
+      } else if (current.isTuningSheetOpen) {
+        setIsTuningSheetOpen(false);
+      } else if (current.isSettingsSheetOpen) {
+        setIsSettingsSheetOpen(false);
+      } else {
+        void CapacitorApp.exitApp();
+      }
+    })
+      .then((handle) => {
+        if (isUnmounted) {
+          void handle.remove();
+        } else {
+          backHandle = handle;
+        }
+      })
+      .catch(() => {
+        // Ignore on environments without native App plugin support.
+      });
+
+    return () => {
+      isUnmounted = true;
+      if (backHandle) {
+        void backHandle.remove();
+      }
+    };
   }, []);
 
   const handleSaveCustomTuning = useCallback(

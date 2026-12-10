@@ -1,5 +1,6 @@
 import { Mic, MicOff, RotateCcw, Settings } from 'lucide-react';
 import type { MicPermissionStatus } from '../types/tuner';
+import { isNativeAndroid, openAndroidAppSettings } from '../utils/nativeSettings';
 
 export interface MicPermissionBannerProps {
   status: MicPermissionStatus;
@@ -37,6 +38,7 @@ export function MicPermissionBanner({
   const isDenied = status === 'denied';
   const isError = status === 'error';
   const isRequesting = status === 'requesting';
+  const showAndroidSettingsButton = isDenied && isNativeAndroid();
 
   return (
     <div
@@ -99,11 +101,26 @@ export function MicPermissionBanner({
         )}
 
         <div className="mt-5 flex flex-col gap-2">
+          {showAndroidSettingsButton && (
+            <button
+              type="button"
+              onClick={() => void openAndroidAppSettings()}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-body-md font-semibold text-on-primary transition-opacity duration-150 hover:opacity-95 active:scale-[0.98]"
+            >
+              <Settings className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span>Buka Pengaturan</span>
+            </button>
+          )}
+
           <button
             type="button"
             disabled={isRequesting}
             onClick={onRequestMic}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-body-md font-semibold text-on-primary transition-opacity duration-150 hover:opacity-95 active:scale-[0.98] disabled:opacity-60"
+            className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-body-md font-semibold transition-opacity duration-150 active:scale-[0.98] disabled:opacity-60 ${
+              showAndroidSettingsButton
+                ? 'border border-border bg-surface-elevated text-text-primary hover:border-text-muted/60'
+                : 'bg-primary text-on-primary hover:opacity-95'
+            }`}
           >
             {isDenied || isError ? (
               <>

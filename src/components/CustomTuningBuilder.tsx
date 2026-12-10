@@ -69,18 +69,21 @@ export function CustomTuningBuilder({
     stringNumber: GuitarStringNumber,
     delta: number,
   ) => {
-    setStrings((prev) =>
-      prev.map((item) => {
-        if (item.stringNumber !== stringNumber) return item;
-        const shifted = shiftStringTargetSemitone(item, delta, DEFAULT_A4_HZ);
-        const previewFreq = getCalibratedTargetFrequency(
-          shifted,
-          settings.a4Reference,
-        );
-        void playReferenceTone(previewFreq, 0.85);
-        return shifted;
-      }),
+    const target = strings.find((item) => item.stringNumber === stringNumber);
+    if (!target) return;
+
+    const shifted = shiftStringTargetSemitone(target, delta, DEFAULT_A4_HZ);
+    const previewFreq = getCalibratedTargetFrequency(
+      shifted,
+      settings.a4Reference,
     );
+
+    setStrings((prev) =>
+      prev.map((item) =>
+        item.stringNumber === stringNumber ? shifted : item,
+      ),
+    );
+    void playReferenceTone(previewFreq, 0.85);
   };
 
   const handleSubmit = () => {

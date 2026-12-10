@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { PitchDetector } from 'pitchy';
 import type {
   GuitarStringNumber,
@@ -8,6 +10,7 @@ import type {
   TunerSettings,
   TuningPreset,
 } from '../types/tuner';
+import { getOutputBusyUntil } from '../utils/audioFeedback';
 import {
   evaluateTuningState,
   findClosestString,
@@ -91,11 +94,31 @@ function mapMicError(error: unknown): {
   };
 }
 
+function stopStreamTracks(stream: MediaStream | null): void {
+  if (!stream) return;
+  for (const track of stream.getTracks()) {
+    track.onended = null;
+    try {
+      track.stop();
+    } catch {
+      // Ignore track stop errors.
+    }
+  }
+}
+
+function closeAudioContext(audioContext: AudioContext | null): void {
+  if (!audioContext || audioContext.state === 'closed') return;
+  audioContext.onstatechange = null;
+  audioContext.close().catch(() => {});
+}
+
 export interface UsePitchDetectorOptions {
   preset: TuningPreset;
   settings: TunerSettings;
   /** In Manual Mode, locks detection target to a specific string (1..6). Null/undefined = Auto Mode. */
   manualStringNumber?: GuitarStringNumber | null;
+  /** Pauses pitch analysis frames while modal sheets or builders are open. */
+  paused?: boolean;
   /** Fired once per pluck/string when pitch remains inside the in-tune window for >= 400 ms. */
   onStringLocked?: (result: PitchDetectionResult) => void;
 }
@@ -127,6 +150,7 @@ export function usePitchDetector({
   preset,
   settings,
   manualStringNumber = null,
+  paused = false,
   onStringLocked,
 }: UsePitchDetectorOptions): UsePitchDetectorReturn {
   const [status, setStatus] = useState<MicPermissionStatus>('idle');
@@ -138,17 +162,23 @@ export function usePitchDetector({
   const presetRef = useRef<TuningPreset>(preset);
   const settingsRef = useRef<TunerSettings>(settings);
   const manualStringRef = useRef<GuitarStringNumber | null>(manualStringNumber);
+  const pausedRef = useRef<boolean>(paused);
+  const statusRef = useRef<MicPermissionStatus>(status);
   const onStringLockedRef = useRef(onStringLocked);
 
   presetRef.current = preset;
   settingsRef.current = settings;
   manualStringRef.current = manualStringNumber;
+  pausedRef.current = paused;
+  statusRef.current = status;
   onStringLockedRef.current = onStringLocked;
 
   // Audio graph & RAF handles
   const pipelineRef = useRef<AudioPipeline | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const sessionTokenRef = useRef<number>(0);
+  const isStartingRef = useRef<boolean>(false);
+  const wasListeningRef = useRef<boolean>(false);
 
   // Smoothing & stability lock tracking refs
   const centsWindowRef = useRef<number[]>([]);
@@ -181,6 +211,7 @@ export function usePitchDetector({
 
   const teardownPipeline = useCallback(() => {
     sessionTokenRef.current += 1;
+    isStartingRef.current = false;
 
     if (rafIdRef.current !== null) {
       cancelAnimationFrame(rafIdRef.current);
@@ -198,34 +229,42 @@ export function usePitchDetector({
         // Ignore already-disconnected nodes.
       }
 
-      for (const track of pipeline.stream.getTracks()) {
-        try {
-          track.stop();
-        } catch {
-          // Ignore track stop errors.
-        }
-      }
-
-      if (pipeline.audioContext.state !== 'closed') {
-        pipeline.audioContext.close().catch(() => {});
-      }
+      stopStreamTracks(pipeline.stream);
+      closeAudioContext(pipeline.audioContext);
     }
 
+    lastValidSignalAtRef.current = 0;
     resetSmoothingAndLock(true);
     setResult(null);
   }, [resetSmoothingAndLock]);
 
   const stop = useCallback(() => {
+    wasListeningRef.current = false;
     teardownPipeline();
     setStatus('idle');
     setErrorMessage(null);
   }, [teardownPipeline]);
+
+  // Clear stale pitch state when paused (e.g. while modal sheets are open).
+  useEffect(() => {
+    if (!paused) return;
+    lastValidSignalAtRef.current = 0;
+    resetSmoothingAndLock(true);
+    setResult((prev) => (prev === null ? prev : null));
+  }, [paused, resetSmoothingAndLock]);
 
   const runAnalysisFrame = useCallback(() => {
     const pipeline = pipelineRef.current;
     if (!pipeline) return;
 
     const now = performance.now();
+
+    // Ignore analysis while UI is paused or speaker output (reference tone / chime) is audible
+    if (pausedRef.current || now < getOutputBusyUntil()) {
+      rafIdRef.current = requestAnimationFrame(runAnalysisFrame);
+      return;
+    }
+
     const currentSettings = settingsRef.current;
     const currentPreset = presetRef.current;
     const lockedManualString = manualStringRef.current;
@@ -401,13 +440,14 @@ export function usePitchDetector({
   }, [resetSmoothingAndLock]);
 
   const start = useCallback(async () => {
-    if (pipelineRef.current) return;
+    if (pipelineRef.current || isStartingRef.current) return;
 
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices ||
       typeof navigator.mediaDevices.getUserMedia !== 'function'
     ) {
+      statusRef.current = 'error';
       setStatus('error');
       setErrorMessage(
         'Akses mikrofon tidak tersedia. Pastikan aplikasi berjalan pada konteks HTTPS / Capacitor yang aman.',
@@ -415,12 +455,17 @@ export function usePitchDetector({
       return;
     }
 
+    isStartingRef.current = true;
     const myToken = ++sessionTokenRef.current;
+    statusRef.current = 'requesting';
     setStatus('requesting');
     setErrorMessage(null);
 
+    let stream: MediaStream | null = null;
+    let audioContext: AudioContext | null = null;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: false,
           noiseSuppression: false,
@@ -430,9 +475,8 @@ export function usePitchDetector({
 
       // Abort cleanly if stop() or unmount occurred while awaiting permission.
       if (sessionTokenRef.current !== myToken) {
-        for (const track of stream.getTracks()) {
-          track.stop();
-        }
+        stopStreamTracks(stream);
+        stream = null;
         return;
       }
 
@@ -441,24 +485,24 @@ export function usePitchDetector({
       };
       const AudioCtx = window.AudioContext ?? LegacyWindow.webkitAudioContext;
       if (!AudioCtx) {
-        for (const track of stream.getTracks()) {
-          track.stop();
-        }
+        stopStreamTracks(stream);
+        stream = null;
+        statusRef.current = 'error';
         setStatus('error');
         setErrorMessage('Web Audio API tidak didukung pada perangkat ini.');
         return;
       }
 
-      const audioContext = new AudioCtx();
+      audioContext = new AudioCtx();
       if (audioContext.state === 'suspended') {
         await audioContext.resume();
       }
 
       if (sessionTokenRef.current !== myToken) {
-        for (const track of stream.getTracks()) {
-          track.stop();
-        }
-        audioContext.close().catch(() => {});
+        stopStreamTracks(stream);
+        closeAudioContext(audioContext);
+        stream = null;
+        audioContext = null;
         return;
       }
 
@@ -470,30 +514,140 @@ export function usePitchDetector({
       const detector = PitchDetector.forFloat32Array(FFT_SIZE);
       const buffer = new Float32Array(new ArrayBuffer(FFT_SIZE * 4));
 
+      const activeStream = stream;
+      const activeAudioContext = audioContext;
+
+      for (const track of activeStream.getAudioTracks()) {
+        track.onended = () => {
+          if (pipelineRef.current?.stream !== activeStream) return;
+          wasListeningRef.current = false;
+          teardownPipeline();
+          statusRef.current = 'error';
+          setStatus('error');
+          setErrorMessage(
+            'Mikrofon terputus atau digunakan oleh aplikasi lain. Ketuk "Coba Lagi" untuk mengaktifkan kembali.',
+          );
+        };
+      }
+
+      activeAudioContext.onstatechange = () => {
+        if (pipelineRef.current?.audioContext !== activeAudioContext) return;
+        const ctxState = activeAudioContext.state as string;
+        if (
+          (ctxState === 'suspended' || ctxState === 'interrupted') &&
+          (typeof document === 'undefined' ||
+            document.visibilityState === 'visible')
+        ) {
+          activeAudioContext.resume().catch(() => {});
+        }
+      };
+
       pipelineRef.current = {
-        audioContext,
-        stream,
+        audioContext: activeAudioContext,
+        stream: activeStream,
         source,
         analyser,
         detector,
         buffer,
       };
 
+      wasListeningRef.current = false;
+      statusRef.current = 'listening';
       setStatus('listening');
       rafIdRef.current = requestAnimationFrame(runAnalysisFrame);
     } catch (error) {
+      stopStreamTracks(stream);
+      closeAudioContext(audioContext);
       if (sessionTokenRef.current !== myToken) return;
       const mapped = mapMicError(error);
+      statusRef.current = mapped.status;
       setStatus(mapped.status);
       setErrorMessage(mapped.message);
+    } finally {
+      if (sessionTokenRef.current === myToken) {
+        isStartingRef.current = false;
+      }
     }
-  }, [runAnalysisFrame]);
+  }, [runAnalysisFrame, teardownPipeline]);
 
+  const startRef = useRef(start);
+  const teardownRef = useRef(teardownPipeline);
+  startRef.current = start;
+  teardownRef.current = teardownPipeline;
+
+  // Release microphone in background / screen-off and auto-recover on foreground return.
   useEffect(() => {
-    return () => {
-      teardownPipeline();
+    let isUnmounted = false;
+    let appStateHandle: PluginListenerHandle | null = null;
+
+    const handleBackground = () => {
+      const isPageHidden =
+        typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      if (pipelineRef.current !== null || (isStartingRef.current && isPageHidden)) {
+        wasListeningRef.current = true;
+        teardownRef.current();
+        statusRef.current = 'idle';
+        setStatus('idle');
+        setErrorMessage(null);
+      }
     };
-  }, [teardownPipeline]);
+
+    const handleForeground = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
+      if (wasListeningRef.current) {
+        wasListeningRef.current = false;
+        void startRef.current();
+      } else if (
+        statusRef.current === 'denied' ||
+        statusRef.current === 'error'
+      ) {
+        void startRef.current();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        handleBackground();
+      } else if (document.visibilityState === 'visible') {
+        handleForeground();
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        handleForeground();
+      } else {
+        handleBackground();
+      }
+    })
+      .then((handle) => {
+        if (isUnmounted) {
+          void handle.remove();
+        } else {
+          appStateHandle = handle;
+        }
+      })
+      .catch(() => {
+        // Ignore on environments without native App plugin support.
+      });
+
+    return () => {
+      isUnmounted = true;
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
+      if (appStateHandle) {
+        void appStateHandle.remove();
+      }
+      teardownRef.current();
+    };
+  }, []);
 
   return {
     status,
